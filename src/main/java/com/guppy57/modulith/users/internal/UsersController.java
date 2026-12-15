@@ -17,5 +17,4 @@ class UsersController {
 	String status() {
 		return api.status();
 	}
-
 }

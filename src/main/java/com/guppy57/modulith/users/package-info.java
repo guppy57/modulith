@@ -1,4 +1,4 @@
-@ApplicationModule(displayName = "Users")
+@ApplicationModule(displayName = "User")
 package com.guppy57.modulith.users;
 
 import org.springframework.modulith.ApplicationModule;
