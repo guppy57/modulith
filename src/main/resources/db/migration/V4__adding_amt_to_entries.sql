@@ -1,0 +1,1 @@
+alter table savings_entries add column amount float;
