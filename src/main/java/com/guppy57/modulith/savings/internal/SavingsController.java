@@ -1,16 +1,20 @@
 package com.guppy57.modulith.savings.internal;
 
+import com.guppy57.modulith.savings.AccountTypeEnum;
 import com.guppy57.modulith.savings.SavingsApi;
 import com.guppy57.modulith.savings.views.EntryGroupedByDayView;
-import com.guppy57.modulith.savings.views.SavingsAccountView;
+import com.guppy57.modulith.savings.views.AccountView;
+import com.guppy57.modulith.savings.views.EntryView;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.parameters.P;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -19,6 +23,12 @@ import java.util.UUID;
 class SavingsController {
 
 	private final SavingsApi api;
+
+	record AccountRequest(String name, AccountTypeEnum type, double currentValue) {}
+
+	record EntryRequest(double amount, LocalDate entryDate) {}
+
+	record PreferencesRequest(double monthlyGoal, double totalGoal) {}
 
 	SavingsController(SavingsApi api) {
 		this.api = api;
@@ -30,7 +40,7 @@ class SavingsController {
 	}
 
 	@GetMapping("/accounts")
-	List<SavingsAccountView> getAccounts(@AuthenticationPrincipal Jwt jwt) {
+	List<AccountView> getAccounts(@AuthenticationPrincipal Jwt jwt) {
 		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
 		return api.getAccounts(userId);
 	}
@@ -61,15 +71,65 @@ class SavingsController {
 	// certain things need to probably be calculated on the frontend so that when the user changes
 	// their monthly contribution goal with a slider they can quickly so how their downstream values change
 
-	// -- CLAUDE START HERE --
-	// create a new account
-	// delete an account
-	// edit an account
+	@PostMapping("/account")
+	ResponseEntity<AccountView> createAccount(@RequestBody AccountRequest req, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
+		AccountView saved = api.createAccount(req.name, req.type, req.currentValue, userId);
+		return ResponseEntity.ok(saved);
+	}
 
-	// create a new entry (needs to update current_value of the account in question
-	// delete an entry (just sets it to 0)
+	@DeleteMapping("/account/{id}")
+	ResponseEntity<String> deleteAccount(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
+
+		try {
+			return api.deleteAccount(id, userId) ? ResponseEntity.ok().build() : ResponseEntity.status(403).build();
+		} catch (NoSuchElementException e) {
+			return ResponseEntity.notFound().build();
+		}
+	}
+
+	@PutMapping("/account/{id}")
+	ResponseEntity<AccountView> updateAccount(@RequestBody AccountRequest request, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
+
+		try {
+			AccountView view = api.updateAccount(request.name(), request.type(), request.currentValue(), id, userId);
+			return ResponseEntity.ok(view);
+		} catch (NoSuchElementException e) {
+			return ResponseEntity.notFound().build();
+		}
+	}
+
+	@PostMapping("/account/{id}/entry")
+	ResponseEntity<EntryView> createEntry(@RequestBody EntryRequest req, @PathVariable long accountId, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
+
+		try {
+			EntryView view = api.createEntry(accountId, req.entryDate, req.amount, userId);
+			return ResponseEntity.ok(view);
+		} catch (NoSuchElementException e) {
+			return ResponseEntity.notFound().build();
+		}
+	}
+
+	@DeleteMapping("/entry/{id}")
+	ResponseEntity<String> deleteEntry(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
+
+	}
+
 	// edit an entry
+	@PutMapping("/entry/{id}")
+	ResponseEntity<String> updateEntry(@PathVariable long id, @RequestBody EntryRequest request, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
+
+	}
 
 	// edit savings preferences
+	@PutMapping("/preferences")
+	ResponseEntity<String> updatePreferences(@RequestBody PreferencesRequest req, @AuthenticationPrincipal Jwt jwt) {
+		UUID userId = UUID.fromString(Objects.requireNonNull(jwt.getSubject(), "JWT missing sub claim"));
 
+	}
 }

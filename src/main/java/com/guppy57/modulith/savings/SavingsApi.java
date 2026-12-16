@@ -1,10 +1,13 @@
 package com.guppy57.modulith.savings;
 
 import com.guppy57.modulith.savings.views.EntryGroupedByDayView;
-import com.guppy57.modulith.savings.views.SavingsAccountView;
+import com.guppy57.modulith.savings.views.AccountView;
+import com.guppy57.modulith.savings.views.EntryView;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -15,10 +18,21 @@ public interface SavingsApi {
 
 	String status();
 
-	List<SavingsAccountView> getAccounts(UUID userId);
+	List<AccountView> getAccounts(UUID userId);
 
 	List<EntryGroupedByDayView> getEntriesGroupedByDay(UUID userId);
 
 	SavingsPreferencesView getPreferencesForUser(UUID userId);
 
+	AccountView createAccount(String name, AccountTypeEnum type, double currentValue, UUID userId);
+
+	boolean deleteAccount(long accountId, UUID userId);
+
+	AccountView updateAccount(String name, AccountTypeEnum type, double currentValue, long accountId, UUID userId);
+
+	EntryView createEntry(long accountId, LocalDate entryDate, double amount, UUID userId);
+
+	boolean deleteEntry(long entryId, UUID userId);
+
+	EntryView updateEntry(long entryId, double amount, UUID userId);
 }

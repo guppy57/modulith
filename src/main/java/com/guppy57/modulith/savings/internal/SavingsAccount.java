@@ -1,26 +1,22 @@
 package com.guppy57.modulith.savings.internal;
+import com.guppy57.modulith.savings.AccountTypeEnum;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.Instant;
-
-enum AccountType {
-    BROKERAGE,
-    ROTH,
-    RESERVE,
-}
+import java.util.UUID;
 
 @Table("savings_accounts")
 public class SavingsAccount {
     @Id
     private long id;
-    private long userId;
+    private UUID userId;
     private String name;
-    private AccountType type;
+    private AccountTypeEnum type;
     private double currentValue;
     private Instant createdAt;
 
-    public SavingsAccount(long id, long userId, String name, AccountType type, double currentValue, Instant createdAt) {
+    public SavingsAccount(long id, UUID userId, String name, AccountTypeEnum type, double currentValue, Instant createdAt) {
         this.id = id;
         this.userId = userId;
         this.name = name;
@@ -37,11 +33,11 @@ public class SavingsAccount {
         this.id = id;
     }
 
-    public long getUserId() {
+    public UUID getUserId() {
         return userId;
     }
 
-    public void setUserId(long userId) {
+    public void setUserId(UUID userId) {
         this.userId = userId;
     }
 
@@ -53,11 +49,11 @@ public class SavingsAccount {
         this.name = name;
     }
 
-    public AccountType getType() {
+    public AccountTypeEnum getType() {
         return type;
     }
 
-    public void setType(AccountType type) {
+    public void setType(AccountTypeEnum type) {
         this.type = type;
     }
 

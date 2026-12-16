@@ -1,14 +1,18 @@
 package com.guppy57.modulith.savings.internal;
 
+import com.guppy57.modulith.savings.AccountTypeEnum;
 import com.guppy57.modulith.savings.SavingsApi;
 import com.guppy57.modulith.savings.views.EntryGroupedByDayView;
 import com.guppy57.modulith.savings.views.EntryView;
-import com.guppy57.modulith.savings.views.SavingsAccountView;
+import com.guppy57.modulith.savings.views.AccountView;
 import com.guppy57.modulith.users.UsersApi;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -37,14 +41,9 @@ class SavingsService implements SavingsApi {
 	}
 
 	@Override
-	public List<SavingsAccountView> getAccounts(UUID userId) {
+	public List<AccountView> getAccounts(UUID userId) {
 		return accountRepo.findAll().stream()
-			.map(account -> new SavingsAccountView(
-				account.getId(),
-				account.getUserId(),
-				account.getName(),
-				account.getType().name(),
-				account.getCurrentValue()))
+			.map(this::mapSavingsAccountToView)
 			.toList();
 	}
 
@@ -60,6 +59,64 @@ class SavingsService implements SavingsApi {
 					.map(entry -> new EntryView(entry.getId(), entry.getAccountId(), entry.getAmount()))
 					.toList()))
 			.toList();
+	}
+
+	@Override
+	public AccountView createAccount(String name, AccountTypeEnum type, double currentValue, UUID userId) {
+		SavingsAccount account = new SavingsAccount(0, userId, name, type, currentValue, Instant.now());
+		SavingsAccount saved = accountRepo.save(account);
+		return mapSavingsAccountToView(saved);
+	}
+
+	@Override
+	public boolean deleteAccount(long accountId, UUID userId) {
+		if (accountRepo.findById(accountId).get().getUserId().equals(userId)) {
+			accountRepo.deleteById(accountId);
+			return true;
+		}
+
+		return false;
+	}
+
+	@Override
+	public AccountView updateAccount(String name, AccountTypeEnum type, double currentValue, long accountId, UUID userId) {
+		SavingsAccount account = accountRepo.findById(accountId).orElseThrow();
+
+		if (userId.equals(account.getUserId())) {
+			SavingsAccount update = new SavingsAccount(accountId, userId, name, type, currentValue, account.getCreatedAt());
+			SavingsAccount saved = accountRepo.save(update);
+			return mapSavingsAccountToView(saved);
+		}
+
+		return null;
+	}
+
+	@Override
+	public EntryView createEntry(long accountId, LocalDate entryDate, double amount, UUID userId) {
+		SavingsAccount account = accountRepo.findById(accountId).orElseThrow();
+
+		if (userId.equals(account.getUserId())) {
+			SavingsEntry entry = new SavingsEntry(0, accountId, entryDate, Instant.now(), amount);
+			SavingsEntry saved = entryRepo.save(entry);
+			return mapSavingsEntryToView(saved);
+		}
+
+		return null;
+	}
+
+	@Override
+	public boolean deleteEntry(long entryId, UUID userId) {
+		if (!accountRepo.findByEntryId(entryId).get().getUserId().equals(userId)) return false;
+
+		// delete an entry (just sets it to the last non-zero value for the account)
+	}
+
+	private AccountView mapSavingsAccountToView(SavingsAccount s) {
+		return new AccountView(s.getId(), s.getUserId(), s.getName(), s.getType().name(), s.getCurrentValue());
+	}
+
+	private EntryView mapSavingsEntryToView(SavingsEntry e) {
+		return new EntryView(e.getId(), e.getAccountId(), e.getAmount());
 	}
 
 }
