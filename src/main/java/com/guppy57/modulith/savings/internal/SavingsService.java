@@ -5,6 +5,7 @@ import com.guppy57.modulith.savings.SavingsApi;
 import com.guppy57.modulith.savings.views.EntryGroupedByDayView;
 import com.guppy57.modulith.savings.views.EntryView;
 import com.guppy57.modulith.savings.views.AccountView;
+import com.guppy57.modulith.savings.ForbiddenException;
 import com.guppy57.modulith.users.UsersApi;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
 import org.springframework.stereotype.Service;
@@ -42,14 +43,14 @@ class SavingsService implements SavingsApi {
 
 	@Override
 	public List<AccountView> getAccounts(UUID userId) {
-		return accountRepo.findAll().stream()
+		return accountRepo.findByUserId(userId).stream()
 			.map(this::mapSavingsAccountToView)
 			.toList();
 	}
 
 	@Override
 	public List<EntryGroupedByDayView> getEntriesGroupedByDay(UUID userId) {
-		return entryRepo.findAll().stream()
+		return entryRepo.findByUserId(userId).stream()
 			.collect(Collectors.groupingBy(SavingsEntry::getEntryDate, TreeMap::new, Collectors.toList()))
 			.entrySet().stream()
 			.map(e -> new EntryGroupedByDayView(
@@ -69,46 +70,71 @@ class SavingsService implements SavingsApi {
 	}
 
 	@Override
-	public boolean deleteAccount(long accountId, UUID userId) {
-		if (accountRepo.findById(accountId).get().getUserId().equals(userId)) {
-			accountRepo.deleteById(accountId);
-			return true;
+	public void deleteAccount(long accountId, UUID userId) {
+		SavingsAccount account = accountRepo.findById(accountId).orElseThrow();
+
+		if (!account.getUserId().equals(userId)) {
+			throw new ForbiddenException();
 		}
 
-		return false;
+		accountRepo.deleteById(accountId);
 	}
 
 	@Override
 	public AccountView updateAccount(String name, AccountTypeEnum type, double currentValue, long accountId, UUID userId) {
 		SavingsAccount account = accountRepo.findById(accountId).orElseThrow();
 
-		if (userId.equals(account.getUserId())) {
-			SavingsAccount update = new SavingsAccount(accountId, userId, name, type, currentValue, account.getCreatedAt());
-			SavingsAccount saved = accountRepo.save(update);
-			return mapSavingsAccountToView(saved);
+		if (!userId.equals(account.getUserId())) {
+			throw new ForbiddenException();
 		}
 
-		return null;
+		SavingsAccount update = new SavingsAccount(accountId, userId, name, type, currentValue, account.getCreatedAt());
+		SavingsAccount saved = accountRepo.save(update);
+		return mapSavingsAccountToView(saved);
 	}
 
 	@Override
 	public EntryView createEntry(long accountId, LocalDate entryDate, double amount, UUID userId) {
 		SavingsAccount account = accountRepo.findById(accountId).orElseThrow();
 
-		if (userId.equals(account.getUserId())) {
-			SavingsEntry entry = new SavingsEntry(0, accountId, entryDate, Instant.now(), amount);
-			SavingsEntry saved = entryRepo.save(entry);
-			return mapSavingsEntryToView(saved);
+		if (!userId.equals(account.getUserId())) {
+			throw new ForbiddenException();
 		}
 
-		return null;
+		SavingsEntry entry = new SavingsEntry(0, accountId, entryDate, Instant.now(), amount);
+		SavingsEntry saved = entryRepo.save(entry);
+		return mapSavingsEntryToView(saved);
 	}
 
 	@Override
-	public boolean deleteEntry(long entryId, UUID userId) {
-		if (!accountRepo.findByEntryId(entryId).get().getUserId().equals(userId)) return false;
+	public void deleteEntry(long entryId, UUID userId) {
+		if (!accountRepo.findByEntryId(entryId).orElseThrow().getUserId().equals(userId)) {
+			throw new ForbiddenException();
+		}
 
-		// delete an entry (just sets it to the last non-zero value for the account)
+		entryRepo.deleteById(entryId);
+	}
+
+	@Override
+	public EntryView updateEntry(long entryId, double amount, UUID userId) {
+		if (!accountRepo.findByEntryId(entryId).orElseThrow().getUserId().equals(userId)) {
+			throw new ForbiddenException();
+		}
+
+		SavingsEntry updated = changeEntryAmount(entryId, amount);
+		return mapSavingsEntryToView(updated);
+	}
+
+	@Override
+	public SavingsPreferencesView updatePreferencesForUser(UUID userId, double monthlyGoal, double totalGoal) {
+		return this.usersApi.updateSavingsPreferencesForUser(userId, monthlyGoal, totalGoal);
+	}
+
+	private SavingsEntry changeEntryAmount(long entryId, double amount) {
+		SavingsEntry entry = entryRepo.findById(entryId).orElseThrow();
+		entry.setAmount(amount);
+		entryRepo.save(entry);
+		return entry;
 	}
 
 	private AccountView mapSavingsAccountToView(SavingsAccount s) {

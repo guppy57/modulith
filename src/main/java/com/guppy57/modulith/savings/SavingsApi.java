@@ -26,13 +26,16 @@ public interface SavingsApi {
 
 	AccountView createAccount(String name, AccountTypeEnum type, double currentValue, UUID userId);
 
-	boolean deleteAccount(long accountId, UUID userId);
+	void deleteAccount(long accountId, UUID userId);
 
 	AccountView updateAccount(String name, AccountTypeEnum type, double currentValue, long accountId, UUID userId);
 
 	EntryView createEntry(long accountId, LocalDate entryDate, double amount, UUID userId);
 
-	boolean deleteEntry(long entryId, UUID userId);
+	void deleteEntry(long entryId, UUID userId);
 
 	EntryView updateEntry(long entryId, double amount, UUID userId);
+
+	SavingsPreferencesView updatePreferencesForUser(UUID userId, double monthlyGoal, double totalGoal);
+
 }

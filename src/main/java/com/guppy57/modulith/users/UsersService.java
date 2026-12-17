@@ -1,5 +1,6 @@
 package com.guppy57.modulith.users;
 
+import com.guppy57.modulith.users.internal.User;
 import com.guppy57.modulith.users.internal.UsersRepo;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
 import org.springframework.stereotype.Service;
@@ -27,4 +28,12 @@ class UsersService implements UsersApi {
 				.orElseThrow(() -> new RuntimeException("no user with id: " + userId));
 	}
 
+	@Override
+	public SavingsPreferencesView updateSavingsPreferencesForUser(UUID userId, double monthlyGoal, double totalGoal) {
+		User user = usersRepo.findById(userId).orElseThrow();
+		user.setSavingsMonthlyGoal(monthlyGoal);
+		user.setSavingsGoal(totalGoal);
+		User updated = usersRepo.save(user);
+		return new SavingsPreferencesView(updated.getSavingsGoal(), updated.getSavingsMonthlyGoal());
+	}
 }

@@ -14,4 +14,6 @@ public interface UsersApi {
 
 	SavingsPreferencesView getSavingsPreferencesForUser(UUID userId);
 
+	SavingsPreferencesView updateSavingsPreferencesForUser(UUID userId, double monthlyGoal, double totalGoal);
+
 }

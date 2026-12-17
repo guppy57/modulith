@@ -3,7 +3,9 @@ package com.guppy57.modulith.savings.internal;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface SavingsAccountRepo extends ListCrudRepository<SavingsAccount, Long> {
 
@@ -13,5 +15,7 @@ public interface SavingsAccountRepo extends ListCrudRepository<SavingsAccount, L
         WHERE se.id = :entryId
         """)
     Optional<SavingsAccount> findByEntryId(long entryId);
+
+    List<SavingsAccount> findByUserId(UUID userId);
 
 }
