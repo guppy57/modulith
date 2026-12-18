@@ -3,6 +3,7 @@ package com.guppy57.modulith.savings;
 import com.guppy57.modulith.savings.views.EntryGroupedByDayView;
 import com.guppy57.modulith.savings.views.AccountView;
 import com.guppy57.modulith.savings.views.EntryView;
+import com.guppy57.modulith.savings.views.SummaryView;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
 
 import java.time.LocalDate;
@@ -38,4 +39,5 @@ public interface SavingsApi {
 
 	SavingsPreferencesView updatePreferencesForUser(UUID userId, double monthlyGoal, double totalGoal);
 
+	SummaryView getSummaryForUser(UUID userId);
 }

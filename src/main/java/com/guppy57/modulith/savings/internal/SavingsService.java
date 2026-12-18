@@ -2,9 +2,7 @@ package com.guppy57.modulith.savings.internal;
 
 import com.guppy57.modulith.savings.AccountTypeEnum;
 import com.guppy57.modulith.savings.SavingsApi;
-import com.guppy57.modulith.savings.views.EntryGroupedByDayView;
-import com.guppy57.modulith.savings.views.EntryView;
-import com.guppy57.modulith.savings.views.AccountView;
+import com.guppy57.modulith.savings.views.*;
 import com.guppy57.modulith.savings.ForbiddenException;
 import com.guppy57.modulith.users.UsersApi;
 import com.guppy57.modulith.users.views.SavingsPreferencesView;
@@ -12,10 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -128,6 +123,26 @@ class SavingsService implements SavingsApi {
 	@Override
 	public SavingsPreferencesView updatePreferencesForUser(UUID userId, double monthlyGoal, double totalGoal) {
 		return this.usersApi.updateSavingsPreferencesForUser(userId, monthlyGoal, totalGoal);
+	}
+
+	@Override
+	public SummaryView getSummaryForUser(UUID userId) {
+		double totalSaved;
+		LocalDate monthStart;
+		LocalDate monthEnd;
+		LocalDate yearStart;
+		LocalDate yearEnd;
+		HashMap<Integer, Double> monthlyTotals = new HashMap<>();
+		HashMap<Integer, Double> yearlyTotals = new HashMap<>();
+		HashMap<Long, AccountSummaryView> accountTotals = new HashMap<>();
+		HashMap<Long, AccountTypeSummaryView> typeTotals = new HashMap<>();
+
+		List<EntryGroupedByDayView> entries = this.getEntriesGroupedByDay(userId);
+
+		for (int x = 0; x < entries.toArray().length; x++) {
+
+		}
+
 	}
 
 	private SavingsEntry changeEntryAmount(long entryId, double amount) {
